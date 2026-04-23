@@ -1,0 +1,122 @@
+###############################################################################
+# WatcherService — Docker Compose (local development)
+#
+# Usage:
+#   docker compose up --build
+#
+# Services:
+#   postgres   — rule & alert storage
+#   redis      — latest polled data cache
+#   rabbitmq   — notification job queue (management UI on :15672)
+#   api        — FastAPI REST API on :8000
+#   poller     — fetches data from CoinGecko / Open-Meteo → Redis
+#   evaluator  — compares rules against Redis → publishes to RabbitMQ
+#   notifier   — consumes queue → sends email via SendGrid
+###############################################################################
+
+services:
+  # ---- Infrastructure ----
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: watcher
+      POSTGRES_PASSWORD: watcherpass
+      POSTGRES_DB: watcherdb
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watcher -d watcherdb"]
+      interval: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 5
+
+  # ---- Application ----
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      WATCHER_POSTGRES_HOST: postgres
+      WATCHER_REDIS_HOST: redis
+      WATCHER_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  poller:
+    build:
+      context: .
+      dockerfile: Dockerfile.poller
+    environment:
+      WATCHER_POSTGRES_HOST: postgres
+      WATCHER_REDIS_HOST: redis
+      WATCHER_POLL_INTERVAL: "30"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  evaluator:
+    build:
+      context: .
+      dockerfile: Dockerfile.evaluator
+    environment:
+      WATCHER_POSTGRES_HOST: postgres
+      WATCHER_REDIS_HOST: redis
+      WATCHER_RABBITMQ_HOST: rabbitmq
+      WATCHER_EVAL_INTERVAL: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notifier:
+    build:
+      context: .
+      dockerfile: Dockerfile.notifier
+    environment:
+      WATCHER_POSTGRES_HOST: postgres
+      WATCHER_REDIS_HOST: redis
+      WATCHER_RABBITMQ_HOST: rabbitmq
+      WATCHER_SENDGRID_API_KEY: ""          # set your real key here
+      WATCHER_SENDGRID_FROM_EMAIL: "alerts@watcherservice.dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: watcher-config
+  namespace: watcherservice
+data:
+  WATCHER_POSTGRES_HOST: "postgres"
+  WATCHER_POSTGRES_PORT: "5432"
+  WATCHER_POSTGRES_USER: "watcher"
+  WATCHER_POSTGRES_DB: "watcherdb"
+  WATCHER_REDIS_HOST: "redis"
+  WATCHER_REDIS_PORT: "6379"
+  WATCHER_RABBITMQ_HOST: "rabbitmq"
+  WATCHER_RABBITMQ_PORT: "5672"
+  WATCHER_RABBITMQ_USER: "guest"
+  WATCHER_RABBITMQ_QUEUE: "notifications"
+  WATCHER_POLL_INTERVAL: "30"
+  WATCHER_EVAL_INTERVAL: "10"
+  WATCHER_SENDGRID_FROM_EMAIL: "alerts@watcherservice.dev"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: watcher-secrets
+  namespace: watcherservice
+type: Opaque
+stringData:
+  WATCHER_POSTGRES_PASSWORD: "watcherpass"
+  WATCHER_RABBITMQ_PASSWORD: "guest"
+  WATCHER_SENDGRID_API_KEY: ""              # replace with real key
