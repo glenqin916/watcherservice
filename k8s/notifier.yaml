@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: notifier
-          image: gcr.io/PROJECT_ID/watcherservice-notifier:latest   # replace PROJECT_ID
+          image: us-central1-docker.pkg.dev/final-project-494223/watcherservice/watcherservice-notifier:latest   # replace PROJECT_ID
           envFrom:
             - configMapRef:
                 name: watcher-config

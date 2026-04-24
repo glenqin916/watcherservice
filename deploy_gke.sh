@@ -18,7 +18,7 @@ set -euo pipefail
 PROJECT="${GCP_PROJECT:?Set GCP_PROJECT}"
 CLUSTER="${GKE_CLUSTER:?Set GKE_CLUSTER}"
 ZONE="${GKE_ZONE:?Set GKE_ZONE}"
-REGISTRY="gcr.io/${PROJECT}"
+REGISTRY=us-central1-docker.pkg.dev/$GCP_PROJECT/watcherservice
 TAG="$(date +%Y%m%d-%H%M%S)"
 
 echo "==> Connecting to GKE cluster ${CLUSTER} in ${ZONE} …"
